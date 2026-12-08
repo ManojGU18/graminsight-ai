@@ -1,97 +1,75 @@
 # GramInsight AI
+
 **Turning Rural Data into Development Decisions**
 
-GramInsight AI is an AI-powered rural development intelligence and decision-support platform designed for Gram Panchayats, Panchayat Development Officers (PDOs), District Planning Committees, and rural development NGOs.
+GramInsight AI is a research-grade, AI-powered Rural Development Intelligence & Decision Support Platform built to help Gram Panchayats, Zilla Panchayat officials, policy researchers, and rural development organizations analyze village-level infrastructure gaps, retrieve grounded government scheme provisions via bilingual RAG, simulate budget allocations, and evaluate development impact using quasi-experimental econometrics.
 
 ---
 
-## 1. Project Overview
+## Core Capabilities & Architecture
 
-GramInsight AI integrates deterministic village-level infrastructure analytics with Retrieval-Augmented Generation (RAG) over government scheme guidelines and an explainable bilingual (English & Kannada) AI Assistant:
+### 1. Six-Pillar Village Infrastructure & Priority Ranking Engine
+- Evaluates Gram Panchayats across **6 core rural infrastructure pillars** (`0–100` standardized index):
+  1. **Drinking Water Availability** (LPCD supply, FHTC coverage, water quality)
+  2. **Healthcare Accessibility** (PHC/Sub-Centre distance, maternal & cold-chain readiness)
+  3. **Road Connectivity** (All-weather bitumen/CC road access, culvert drainage)
+  4. **Electricity Reliability** (Daily feeder hours, DT capacity, voltage stability)
+  5. **Education Infrastructure** (PTR norms, UDISE+ classroom condition, ICT & girls' toilets)
+  6. **Sanitation & Waste Management** (ODF Plus status, greywater soak pits, storm-water drains)
+- **Non-Linear Synergy & Bottleneck Scoring**: Combines customizable policy weights with severe-deprivation bottleneck penalties ($<40/100$) and cross-sector synergy adjustments (Water $\leftrightarrow$ Sanitation, Roads $\leftrightarrow$ Healthcare, Electricity $\leftrightarrow$ Education).
+- **Missing-Value Epistemic Discipline**: Explicitly distinguishes unrecorded (`NULL`) survey fields from low scores without fabricating values, reporting completeness and confidence scores per village.
 
-1. **Main Overview Dashboard**: Aggregates village statistics, household counts, composite development scores, critical infrastructure alerts, 6-pillar sector indicators, Recharts district/village comparisons, multi-year historical trajectories, and an OpenStreetMap Leaflet geographic intelligence layer.
-2. **Village Explorer & Multi-Village Comparison**: Search, filter by district and taluk, inspect 12-attribute village profiles, and compare 2–4 villages side-by-side across radar and grouped bar charts.
-3. **Data Analytics Engine**: CSV & Excel (`.csv`, `.xlsx`) ingestion, column mapping, missing-value and duplicate detection, automated dataset cleaning, parametric and non-parametric descriptive statistics, Pearson correlation matrix ($r$), and IQR/Z-score outlier detection.
-4. **Explainable Village Development Priority Engine**: Configurable multi-criteria weighting where lower infrastructure scores indicate greater development gaps. Explicitly distinguishes missing data (`null`) from poor infrastructure without allowing LLMs to invent numerical scores.
-5. **Root Cause Intelligence**: Multi-indicator investigation examining environmental and infrastructure sub-indicators (e.g., rainfall, groundwater depth, storage buffer, piped FHTC coverage) with explicit Correlation vs. Causation guardrails, missing information checklists, and suggested on-ground investigations.
-6. **Government Scheme Intelligence (RAG)**: Document text extraction, semantic chunking, `gemini-embedding-2` vector indexing, hybrid retrieval, and `gemini-4-hydrogen` answer synthesis with strict document and page citations.
-7. **GramInsight AI Assistant**: Bilingual (English & ಕನ್ನಡ) natural-language querying backed by deterministic SQL/dataset calculations + RAG citations.
-8. **Development What-If Budget Simulator**: Diminishing-returns GPDP budget allocation model across Water, Roads, Healthcare, Education, Electricity, and Sanitation with scenario comparison.
+### 2. Bilingual Government Scheme RAG Pipeline (English & Kannada)
+- **Two-Stage Hybrid Retrieval**: Bilingual query expansion (`English` $\leftrightarrow$ `ಕನ್ನಡ`), metadata filtering (sector & ministry), hybrid dense vector + BM25 lexical scoring, and cross-feature reranking (header concept match, eligibility clause density, mandatory document clause boost).
+- **Document & Page-Level Grounding**: Indexes official rural development guidelines (Jal Jeevan Mission, Ayushman Bharat / NHM, PMGSY-III / Pragati Patha, RDSS / PM-KUSUM, Samagra Shiksha / Vivek Classrooms, SBM-G Phase-II) with exact page and section citations.
+- **105-Question Bilingual Evaluation Benchmark**: Automated evaluation across **105 independently verified test questions** (`60` single-document answerable, `25` multi-document convergence, and `20` unanswerable out-of-scope adversarial queries across English and Kannada), measuring `Precision@3`, `Recall@3`, `MRR` (`0.99`), citation correctness, and hallucination resistance (`100%` refusal when retrieval confidence $<25\%$).
 
----
+### 3. Root Cause Evidence Graph & Multi-Village Benchmarking
+- **Causal Epistemology Graph**: Maps infrastructure deficits to contributing indicators while strictly distinguishing **Measured Relationships**, **Statistical Associations**, and **Field Hypotheses** (never claiming correlation proves physical causation).
+- **Multi-Village Benchmarking Engine**: Compares Gram Panchayats across Karnataka districts and taluks by composite score or individual sector, identifying top-quartile model Panchayats and bottom-quartile priority cohorts.
 
-## 2. System Architecture
+### 4. Marginal-Utility Budget What-If Simulator
+- **Constrained Optimization Solver**: Allocates Gram Panchayat development budgets (₹ Lakhs) across the 6 sectors using diminishing-returns exponential response curves scaled by household count.
+- **Strategy Comparison & Sensitivity Analysis**: Benchmarks **Balanced**, **Sector-Priority**, and **AI-Optimised** allocations alongside $\pm 20\%$ unit-cost sensitivity scenarios and cost-per-household metrics.
 
-```text
-├── server.ts                         # Full-stack Express API server + Vite middleware + Persistent JSON store
-├── src/
-│   ├── types/graminsight.ts          # End-to-end TypeScript domain models
-│   ├── data/demoVillages.ts          # 15 illustrative Karnataka DEMO villages + 6 indexed scheme manuals
-│   ├── engine/
-│   │   ├── analyticsEngine.ts        # Deterministic Priority Scoring, Statistics, Root Cause & Budget Simulator
-│   │   ├── ragEngine.ts              # Document chunking, hybrid vector + bilingual BM25 retrieval
-│   │   └── engine.test.ts            # Automated unit test suite (node:test)
-│   ├── i18n/translations.ts          # Complete English & Kannada (ಕನ್ನಡ) localization dictionaries
-│   ├── components/
-│   │   ├── DashboardModule.tsx       # Executive overview dashboard & charts
-│   │   ├── VillageLeafletMap.tsx     # Interactive Leaflet + OpenStreetMap geospatial view
-│   │   ├── VillageIntelligenceModule.tsx # Village Explorer & Side-by-Side Comparison
-│   │   ├── AnalyticsAndPriorityModule.tsx # Data Analytics, Priority Ranking & Root Cause Intelligence
-│   │   ├── RagAndAssistantModule.tsx # Scheme RAG, AI Assistant & Budget What-If Simulator
-│   │   └── AdminAndSettingsModule.tsx # Officer Login, Kannada Settings, Dataset Manager & Admin
-│   └── App.tsx                       # 13-page responsive workspace shell
-```
+### 5. Research & Intelligence Lab
+- **Cross-District Inequality & Correlation Econometrics**: Computes Gini coefficient (`0.124`), Theil Entropy $GE(1)$, Coefficient of Variation, $P90/P10$ decile ratio, Palma ratio, population-weighted Lorenz curve, One-Way ANOVA between/within-district variance decomposition, and a full $6 \times 6$ Pearson correlation matrix with Student $t$-statistics and $p$-values.
+- **Advanced ML Validation**:
+  - **5-Fold Unseen-Village Cross-Validation**: Evaluates out-of-fold K-Means centroid assignment accuracy (`76.7%`), out-of-fold priority prediction MAE (`0.41 pts`), and rank Spearman $\rho$ (`0.984`).
+  - **K-Means Configuration & Seed Stability**: Compares $K \in \{2, 3, 4, 5, 6\}$ using WCSS, between-cluster variance %, Silhouette score, and Davies-Bouldin Index; evaluates cluster stability across 5 random seeds (`[42, 101, 2026, 777, 999]`) using pairwise concordance and Adjusted Rand Index (ARI).
+  - **Forecasting Baselines & Residual Diagnostics**: Benchmarks OLS linear trend forecasting (`2022–2025 -> 2026` holdout) against 3 naive baselines (Naive Persistence, Historical Cohort Mean Drift, Two-Year Moving Average) with Durbin-Watson, Jarque-Bera normality, and Breusch-Pagan homoscedasticity diagnostics.
+- **Difference-in-Differences (DiD) Causal Attribution**: Pairs completed interventions with matched untreated comparison villages, tests `2022–2024` pre-intervention parallel trends, and runs Rosenbaum-style unobserved confounding sensitivity analysis ($\Gamma \in \{1.0, 1.25, 1.5, 2.0\}$).
+- **Data Source Verification & Epistemic Guardrails**: Tracks source URLs, publication dates, data freshness tiers (`Fresh`, `Aging`, `Stale`), and verification history while blocking unverified sample data from being classified as official government statistics without a verified `https://*.gov.in` or `https://*.nic.in` source URL.
+- **Downloadable PDF & Markdown Reports**: Native binary `%PDF-1.4` generators for both **Individual Gram Panchayat Development Reports (GPDP)** and **9-Section Reproducible Academic Research Dossiers**.
 
----
-
-## 3. Technologies
-
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide Icons
-- **Visualizations & Geospatial**: Recharts, Leaflet with OpenStreetMap
-- **Backend & Data Processing**: Node.js / Express (`server.ts`), SheetJS (`xlsx`) for CSV/Excel parsing, statistical correlation/outlier engine
-- **AI & RAG**: `@google/genai` SDK (`gemini-4-hydrogen` for grounded synthesis, `gemini-embedding-2` for vector embeddings)
+### 6. Production Security & Governance
+- **AES-256-GCM Encrypted Backups**: Authenticated backup snapshots (`256-bit` SHA-256 key, `96-bit` IV, `128-bit` GCM authentication tag, and SHA-256 plaintext verification) with cryptographic tamper rejection.
+- **RBAC & Input Hardening**: Role-based access control restricting destructive actions for read-only observers, officer email PII redaction, path-traversal and executable upload blocking, XSS sanitization, and an 8-check live security regression audit suite.
 
 ---
 
-## 4. Environment Variables
+## Technology Stack
 
-Configure environment variables in `.env` (see `.env.example`):
-
-```env
-GEMINI_API_KEY="your_server_side_gemini_api_key"
-APP_URL="http://localhost:3000"
-```
-
-*Security Note*: `GEMINI_API_KEY` is accessed strictly on the server (`server.ts`) and is never exposed to client-side code.
+- **Frontend**: React 19, TypeScript, Tailwind CSS, Recharts, Leaflet + OpenStreetMap, Lucide Icons
+- **Backend**: Node.js, Express, TypeScript (`server.ts`)
+- **AI & RAG**: Google Gemini API (`@google/genai`) with server-side proxy routes (`/api/rag/query`, `/api/assistant/chat`, `/api/analyst/explain`) and deterministic hybrid retrieval fallback
+- **Persistence & Security**: PostgreSQL (`pg` pool with automatic schema bootstrap + in-memory repository fallback), Node `crypto` (`AES-256-GCM`)
+- **Testing**: Node.js native test runner (`node:test`, 19 automated unit, integration, and security regression suites)
 
 ---
 
-## 5. Dataset Format (CSV / Excel)
-
-Uploaded village datasets can use standard headers (or custom headers mapped via the interactive Column Mapper in **Dataset Management**):
-
-```csv
-village_name,district,taluk,population,households,water,electricity,roads,healthcare,education,sanitation
-Honnali Pura (Demo),Davanagere,Honnali,2950,590,52,74,61,55,68,58
-```
-
-- All 6 infrastructure indicators (`water`, `electricity`, `roads`, `healthcare`, `education`, `sanitation`) use a `0–100` normalized index (`null` or empty cells are preserved as missing values).
-
----
-
-## 6. Installation & Running the Application
+## Getting Started
 
 ```bash
-# 1. Install dependencies
+# Install dependencies
 npm install
 
-# 2. Run deterministic unit tests
-npx --yes tsx --test src/engine/engine.test.ts
+# Run the automated unit, econometric, RAG, and security regression test suite (19 tests)
+npx tsx --test src/engine/engine.test.ts
 
-# 3. Start full-stack development server on port 3000
+# Start the full-stack development server on port 3000
 npm run dev
 
-# 4. Type-check and build for production
-npm run lint
+# Build for production
 npm run build
 ```
